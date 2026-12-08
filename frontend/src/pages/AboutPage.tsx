@@ -86,36 +86,78 @@ const HIGHLIGHTS = [
   },
 ] as const;
 
-/** 交付物預留連結（href 為 null 表示待期末定稿掛載，日後直接替换） */
+/** 交付物定稿連結清單 */
 const DELIVERABLES: ReadonlyArray<{
   title: string;
   desc: string;
-  href: string | null;
+  href: string;
+  actionText: string;
 }> = [
-  { title: '書面報告', desc: 'ODF / PDF 專題書面報告', href: null },
-  { title: '期末簡報', desc: 'Slides 期末簡報檔', href: null },
-  { title: '專題海報', desc: 'Poster 專題海報', href: null },
-  { title: '9 表 ER Diagram', desc: '資料庫 9 張資料表實體關聯圖', href: null },
-  { title: 'Demo 影片', desc: '系統操作展示影片', href: null },
+  {
+    title: '書面報告',
+    desc: 'ODF / PDF 專題書面報告',
+    href: '/docs/Report.pdf',
+    actionText: '檢視書面報告',
+  },
+  {
+    title: '期末簡報',
+    desc: 'Slides 期末簡報檔',
+    href: '/docs/Slides.pdf',
+    actionText: '檢視期末簡報',
+  },
+  {
+    title: '專題海報',
+    desc: 'Poster 專題海報',
+    href: '/docs/Poster.pdf',
+    actionText: '檢視專題海報',
+  },
+  {
+    title: '9 表 ER Diagram',
+    desc: '資料庫 9 張資料表實體關聯圖',
+    href: '/docs/HSR_ER_Model.png',
+    actionText: '檢視 ER 圖',
+  },
+  {
+    title: 'Demo 影片',
+    desc: '系統操作展示影片',
+    href: 'https://drive.google.com/file/d/1Eek9mXIlRb5atVvazId0MmmlYsB93O7u/view?usp=drive_link',
+    actionText: '觀看 Demo 影片',
+  },
   {
     title: 'AI 使用報告',
-    desc: 'docs/AI_Usage_Log.md AI 協作開發紀錄',
-    href: null,
+    desc: 'AI 協作開發揭露與分工紀錄',
+    href: '/docs/AI_Usage_Report.pdf',
+    actionText: '檢視 AI 報告',
   },
-  { title: 'GitHub Repository', desc: '專案原始碼儲存庫', href: null },
+  {
+    title: 'GitHub Repository',
+    desc: '專案原始碼儲存庫',
+    href: 'https://github.com/evan30209-dev/HSR-Booking-System',
+    actionText: '前往 GitHub',
+  },
 ];
 
-/** 團隊成員預留資料 */
+/** 團隊成員與分工（4 人 2x2 卡片） */
 const TEAM_MEMBERS = [
   {
     role: '前端開發',
-    name: '（這裡填你跟朋友的真實姓名）',
-    duty: 'React + TypeScript 介面、API 串接、Mock 模擬層與 RWD 排版',
+    name: '賴昱誠',
+    duty: 'React + TypeScript 介面開發、前後端 API 串接、系統整合與 Demo 實測',
   },
   {
     role: '後端／資料庫開發',
-    name: '（這裡填你跟朋友的真實姓名）',
-    duty: 'SQL Server 結構設計、預存程序、Trigger、Flask API 與 AI 推薦模型',
+    name: '林子荃',
+    duty: 'SQL Server 9 表結構設計、預存程序、Trigger、Flask API 與 AI 推薦模型',
+  },
+  {
+    role: '書面報告',
+    name: '吳承濂',
+    duty: '專題書面報告撰寫、系統規格整理、AI 使用揭露報告與資料核對',
+  },
+  {
+    role: '專題報告者',
+    name: '吳羽程',
+    duty: '期末簡報製作、專題海報整合、上台口頭簡報與系統重點說明',
   },
 ] as const;
 
@@ -335,7 +377,7 @@ export function AboutPage() {
           {DELIVERABLES.map((item) => (
             <div
               key={item.title}
-              className="flex flex-col justify-between rounded-xl border border-dashed border-slate-300 p-4"
+              className="flex flex-col justify-between rounded-xl border border-slate-200 bg-slate-50/70 p-4 transition hover:border-hsr-orange/40 hover:bg-white"
             >
               <div>
                 <h3 className="text-sm font-bold text-slate-900">{item.title}</h3>
@@ -343,21 +385,15 @@ export function AboutPage() {
                   {item.desc}
                 </p>
               </div>
-              {item.href ? (
-                <a
-                  href={item.href}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-hsr-orange hover:underline"
-                >
-                  <ExternalLink className="h-3.5 w-3.5" />
-                  開啟連結
-                </a>
-              ) : (
-                <span className="mt-3 inline-flex w-fit items-center rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-500">
-                  待期末定稿掛載
-                </span>
-              )}
+              <a
+                href={item.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-4 inline-flex w-fit items-center gap-1.5 rounded-lg bg-hsr-orange px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-hsr-orange-dark"
+              >
+                <ExternalLink className="h-3.5 w-3.5" />
+                {item.actionText}
+              </a>
             </div>
           ))}
         </div>
