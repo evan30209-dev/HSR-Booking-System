@@ -1,0 +1,38 @@
+# ==============================================================================
+# 高鐵線上訂票模擬系統 — 根目錄 .gitignore（GitHub 安全上傳規範）
+# ==============================================================================
+
+# 前端依賴與建置產物
+**/node_modules/
+**/dist/
+**/dist-ssr/
+
+# Python 虛擬環境與快取
+**/.venv/
+**/venv/
+**/__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# 環境變數檔案（嚴禁上傳任何 .env，僅保留 .env.example 範本）
+**/.env
+**/.env.*
+!.env.example
+!**/.env.example
+
+# 紀錄檔、壓縮檔與大型影片檔
+*.log
+*.zip
+*.mp4
+
+# 內部書面報告交接包（不納入 GitHub 公開版本庫）
+Report_Handover/
+
+# 作業系統與編輯器暫存檔
+.DS_Store
+Thumbs.db
+*.sw?
+.vscode/*
+!.vscode/extensions.json
+.idea/

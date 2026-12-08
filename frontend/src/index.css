@@ -1,0 +1,16 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* 高鐵線上訂票模擬系統全域字型與基本樣式 */
+@layer base {
+  body {
+    font-family:
+      "Noto Sans TC",
+      "PingFang TC",
+      "Microsoft JhengHei",
+      system-ui,
+      -apple-system,
+      sans-serif;
+  }
+}

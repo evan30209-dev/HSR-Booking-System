@@ -1,0 +1,50 @@
+高鐵訂票系統｜前端組員交接包
+============================
+
+本包包含完整 SQL 腳本、後端程式、AI 程式與 09_API_Handbook.md。
+不含前端、正式金流、真實高鐵資料或現有電腦的訂單歷史。
+解壓縮到新的專題目錄，不覆蓋 Jeremy 已經測試成功的原始資料夾。
+
+A. 如果同一台電腦已經有 HSR_Booking_Final，且 Python 環境正常：
+   直接在原本 Backend 執行 ai_app.py，無須重建資料庫或重跑 SQL。
+   交接文件可直接閱讀。
+
+B. 如果是在組員自己的全新 Windows 電腦：
+   1. 先準備 SQL Server Express、SSMS、Python 3.14、ODBC Driver 18。
+      Jeremy 已經成功使用 Python 3.14.5；本包不附軟體安裝檔。
+   2. 開啟 SSMS，連接 localhost\SQLEXPRESS，Windows 驗證。
+   3. 依序開啟 SQL 資料夾的腳本並按執行：
+      01_CreateDatabase.sql
+      02_InsertData.sql
+      04_BookingSystem.sql
+      05_Views.sql
+      06_Indexes.sql
+      其中 01 為相容修正版，與原本八張表設計相同。
+      03_Queries.sql 是展示查詢；04_TestBookingSystem.sql 是額外功能測試。
+      它們不是啟動 API 的必要步驟。
+      注意：若已有同名而非本專題的資料庫，先不要執行。
+   4. 在解壓後的 Backend 資料夾用檔案總管網址列輸入 cmd。
+      依次輸入（每行 Enter）：
+      py -3.14 -m venv .venv
+      .venv\Scripts\python.exe -m pip install -r requirements.txt
+      .venv\Scripts\python.exe check_database.py
+      .venv\Scripts\python.exe ai_app.py --self-test
+      .venv\Scripts\python.exe ai_app.py
+      若無 py 指令但 python --version 顯示 3.14，第一行改為 python -m venv .venv。
+      若實例名稱不同，修改 Backend/db.py 的 SERVER 預設值或設定 HSR_DB_SERVER。
+   5. 保持 CMD 開啟，用 Chrome 瀏覽 http://127.0.0.1:5000/api/health。
+      預期 ok:true、12 Stations、6 Trips、1770 Seats。
+   6. 另一個 CMD 在 Backend 執行：
+      .venv\Scripts\python.exe test_api.py
+      預期 11 項 PASS；每次測試建立並取消一筆測試訂單，保留歷史。
+      這個測試沒有註冊案例，註冊需另驗證。
+   7. 依 API 文件連接前端，建議使用開發代理處理同來源問題。
+
+C. 交接提醒
+   - 後端使用 port 5000；只監聽本機，不能直接從另一台電腦用 127.0.0.1 連線。
+   - 不要同時執行 app.py 和 ai_app.py。
+   - 停止伺服器：原本 CMD 按 Ctrl+C。
+   - .venv 不必傳給組員，組員應各自建立。
+   - 測試帳號 test@example.com、demo2@example.com，密碼皆 Demo1234!。
+   - 舊版 README 的 app.py 啟動方式不含 AI；本交接包以本文件為準。
+   - 新環境的車次 ID、日期、座位 ID 可能不同，前端不可寫死。

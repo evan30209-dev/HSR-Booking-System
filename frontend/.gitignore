@@ -1,0 +1,21 @@
+# 相依套件與建置產物
+node_modules
+dist
+dist-ssr
+
+# 環境變數檔案（保留 .env.example 作為範本）
+.env
+.env.*.local
+*.local
+
+# 編輯器與系統暫存檔
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+*.log
