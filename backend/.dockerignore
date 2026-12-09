@@ -1,0 +1,13 @@
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+.env
+.env.*
+*.log
+*.sql
+*.md
+SETUP.txt
+test_api.py
+test_llm_api.py

@@ -11,7 +11,7 @@ from threading import BoundedSemaphore
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
-from ai_app import LABELS, rank
+from ai_app import LABELS, predict, rank
 
 DEFAULT_MODEL = "gemini-3.5-flash-lite"
 NOTICE = "本系統使用模擬時刻與票價；座位須於正式訂票時重新確認。LLM 不會代為訂票。"
@@ -221,16 +221,90 @@ def chat(message, query, ask=ask_gemini):
     return response
 
 
-def register_llm():
-    from app import app, query, body, result, ApiError, text_field
+def register_recommend(flask_app=None):
+    """掛載第 08 階段 GET /api/ai/recommend（供 Gunicorn 與本機啟動共用）。"""
+    from app import app as default_app, query, result, ApiError, text_field
+    from flask import request
 
-    @app.post("/api/ai/chat")
+    target = flask_app or default_app
+    if any(rule.rule == "/api/ai/recommend" for rule in target.url_map.iter_rules()):
+        return
+
+    @target.get("/api/ai/recommend")
+    def recommend():
+        origin = text_field(request.args, "origin", 50).replace("臺", "台")
+        destination = text_field(request.args, "destination", 50).replace("臺", "台")
+        preference = text_field(request.args, "preference", 100)
+        if origin == destination:
+            raise ApiError("起站與迄站不得相同")
+        label, similarity, example = predict(preference)
+        if similarity < 0.20:
+            raise ApiError("無法辨識偏好，請試試最快到達、最早出發、最晚出發、省錢或空位最多")
+        day_arg = request.args.get("date")
+        if day_arg:
+            try:
+                day = date.fromisoformat(day_arg)
+            except ValueError:
+                raise ApiError("date 請使用 YYYY-MM-DD 格式")
+        else:
+            day = query("""SELECT MIN(ServiceDate) AS Day
+                FROM dbo.vw_TripRoutes WHERE OriginStation=? AND DestinationStation=?""",
+                origin, destination)[0]["Day"]
+            if day is None:
+                raise ApiError("查無此起迄站班次", 404)
+            day = date.fromisoformat(day)
+        rows = query("""
+            SELECT R.TripID, R.TrainNumber, R.ServiceDate, R.OriginStationID,
+                   R.DestinationStationID, R.OriginStation, R.DestinationStation,
+                   R.DepartureTime, R.ArrivalTime, R.TravelMinutes, R.StandardPrice,
+                   (SELECT COUNT(*) FROM dbo.Seats S
+                    WHERE S.TrainID=R.TrainID AND S.SeatClass=N'標準車廂'
+                    AND NOT EXISTS (
+                        SELECT 1 FROM dbo.vw_ActiveTicketRanges V
+                        WHERE V.TripID=R.TripID AND V.SeatID=S.SeatID
+                          AND V.StartOrder < R.EndOrder AND V.EndOrder > R.StartOrder
+                    )) AS AvailableStandardSeats
+            FROM dbo.vw_TripRoutes R
+            WHERE R.ServiceDate=? AND R.OriginStation=? AND R.DestinationStation=?
+            ORDER BY R.DepartureTime, R.TripID
+        """, day, origin, destination)
+        ranked = rank(rows, label)
+        return result({"Model": "character n-gram + cosine 1-NN",
+                       "Intent": label, "Preference": LABELS[label],
+                       "Similarity": similarity, "MatchedExample": example,
+                       "ServiceDate": day.isoformat(), "Recommendation": ranked[0] if ranked else None,
+                       "Candidates": ranked, "Notice": "模擬時刻與票價；座位須於正式訂票時重新檢查"})
+
+
+def register_llm(flask_app=None):
+    """掛載第 12 階段 POST /api/ai/chat（供 Gunicorn 與本機啟動共用）。"""
+    from app import app as default_app, query, body, result, ApiError, text_field
+
+    target = flask_app or default_app
+    if any(rule.rule == "/api/ai/chat" for rule in target.url_map.iter_rules()):
+        return
+
+    @target.post("/api/ai/chat")
     def llm_chat():
         message = text_field(body(), "message", 300)
         try:
             return result(chat(message, query))
         except ChatError as exc:
             raise ApiError(exc.message, exc.status, exc.code) from None
+
+
+def create_app():
+    """組裝完整 12 支 API 之 Flask 實例（原 10 支 + 1-NN 推薦 + Gemini 助理）。"""
+    from app import app as flask_app
+
+    register_recommend(flask_app)
+    register_llm(flask_app)
+    return flask_app
+
+
+# 模組頂層匯出 Flask 實例供 Gunicorn 載入（llm_app:app）。
+# 執行 --self-test 離線測試時略過匯入 Flask/pyodbc，維持零相依離線驗證能力。
+app = None if "--self-test" in sys.argv else create_app()
 
 
 def self_test():
@@ -319,8 +393,6 @@ if __name__ == "__main__":
     if "--self-test" in sys.argv:
         self_test()
     else:
-        # 先掛新路由，再讓前一階段掛推薦 API 並啟動同一個 Flask app。
-        # 不修改 app.py 或 ai_app.py；沒有金鑰時舊 API 仍可使用。
-        from ai_app import run_server
-        register_llm()
-        run_server()
+        flask_app = app or create_app()
+        port = int(os.environ.get("PORT", "5000"))
+        flask_app.run(host="0.0.0.0", port=port, debug=False)
